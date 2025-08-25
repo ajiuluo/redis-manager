@@ -8,7 +8,11 @@
           class="connection-item"
           size="small"
           @click="toggleConnectionKeys(connection)"
+          v-model:expanded="expandedMap[connection.id!]"
         >
+          <template #arrow>
+            <n-icon> </n-icon>
+          </template>
           <template #header>
             <span class="header-text">{{ connectionTitle(connection) }}</span>
           </template>
@@ -34,15 +38,33 @@
             <n-select
               v-model:value="selectedKey"
               :options="optionsRef"
-              style="width: 100px"
+              style="width: 150px"
             ></n-select>
-            <n-button>新增key</n-button>
+            <n-button type="info" style="width: 150px; color: #fff"
+              >新增键值</n-button
+            >
+          </div>
+          <div class="select-container">
+            <n-input placeholder="请输入" v-model:value="pattern">
+              <template #suffix>
+                <n-icon>
+                  <Search16Regular />
+                </n-icon>
+              </template>
+            </n-input>
           </div>
 
           <n-tree
             class="key-list"
+            expand-on-click
+            block-line
+            :show-irrelevant-nodes="false"
+            :pattern="pattern"
+            :show-line="true"
+            :indent="20"
             v-if="hasKeys(connection.id)"
             :data="getKeys(connection.id)"
+            :render-switcher-icon="renderSwitcherIconWithExpanded"
             :selected-key="selectedKeyMap[connection.id!]"
             selectable
             :node-props="nodeProps(connection.id!)"
@@ -66,11 +88,18 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from "vue";
+import { onMounted, reactive, ref, h } from "vue";
 import { Connection } from "../types/connection";
-import { Delete16Regular, DocumentEdit20Regular } from "@vicons/fluent";
+import {
+  Delete16Regular,
+  DocumentEdit20Regular,
+  FolderOpen16Regular,
+  Folder48Regular,
+  Search16Regular,
+} from "@vicons/fluent";
 import { useDialog, useMessage, LoadingBarProviderInst } from "naive-ui";
 import type { TreeOption } from "naive-ui";
+import { NIcon } from "naive-ui";
 import ConnectionForm from "../components/ConnectionForm.vue";
 import redisApi from "../api/redis";
 
@@ -96,6 +125,8 @@ const connectionKeysMap = reactive<Record<number, TreeOption[] | undefined>>(
 const loadingBar = ref<LoadingBarProviderInst | null>(null);
 const selectedKey = ref<string | null>(null);
 const selectedKeyMap = reactive<Record<number, string | null>>({});
+const expandedMap = reactive<Record<number, boolean>>({});
+const pattern = ref("");
 
 const optionsRef = ref([
   { label: "DB1", value: "1" },
@@ -127,6 +158,7 @@ const toggleConnectionKeys = async (connection: Connection) => {
     return;
   }
   if (hasKeys(connection.id)) {
+    expandedMap[connection.id!] = !expandedMap[connection.id!];
     return;
   }
   if (loadingBar.value) loadingBar.value.start(); // 开始顶部加载条
@@ -134,6 +166,7 @@ const toggleConnectionKeys = async (connection: Connection) => {
   try {
     const keys = await redisApi.listKeys(connection.id);
     connectionKeysMap[connection.id] = buildTree(keys);
+    expandedMap[connection.id!] = true;
     // console.log(connectionKeysMap[connection.id]);
   } catch (error) {
     console.error("获取键列表失败:", error);
@@ -206,17 +239,24 @@ const handleDeleteConnection = (connection: Connection) => {
   });
 };
 
-const nodeProps = (id: number) => ({ option }:any) => {
-  return {
-    onClick: () => {
-      if (option.children) { 
-        return;
-      }
-      const key: string = option.key;
-      emit("on-select-key", { id, key });
-    },
+const nodeProps =
+  (id: number) =>
+  ({ option }: any) => {
+    return {
+      onClick: () => {
+        if (option.children) {
+          return;
+        }
+        const key: string = option.key;
+        emit("on-select-key", { id, key });
+      },
+    };
   };
-};
+const renderSwitcherIconWithExpanded = ({ expanded }: { expanded: boolean }) =>
+  h(NIcon, null, {
+    default: () => h(expanded ? FolderOpen16Regular : Folder48Regular),
+  });
+
 onMounted(() => {
   if (optionsRef.value.length > 0) {
     selectedKey.value = optionsRef.value[0].value;
@@ -251,7 +291,7 @@ onMounted(() => {
   background-color: var(--item-bg);
   border-radius: 6px;
   min-height: 48px;
-  padding: 0 12px;
+  padding-left: 6px;
   display: flex;
   align-items: center;
 }
@@ -259,6 +299,10 @@ onMounted(() => {
 /* hover 效果放到 header 上 */
 .connection-item :deep(.n-collapse-item__header:hover) {
   background-color: var(--item-hover-bg);
+}
+
+.connection-item :deep(.n-collapse-item-arrow) {
+  width: 0;
 }
 
 .connection-item .header-text {
@@ -293,14 +337,20 @@ onMounted(() => {
 .delete-icon:hover {
   color: #f56c6c;
 }
+
 .key-container {
   display: flex;
+  justify-content: space-between;
   width: 100%;
-  gap: 12px;
-  /* margin: 0;
-		bottom: 0;
-		padding: 8px; */
   margin-bottom: 0;
+  position: sticky;
+  z-index: 2; /* 提高层级，避免被 collapse 的背景挡住 */
+}
+
+.select-container {
+  display: flex;
+  width: 100%;
+  margin-top: 10px;
   background-color: #2b2b2b !important; /* 覆盖父容器背景 */
   position: sticky;
   z-index: 2; /* 提高层级，避免被 collapse 的背景挡住 */
@@ -312,9 +362,9 @@ onMounted(() => {
   /*margin-top: 8px;*/
   font-size: 14px;
 }
-
-.key-item:hover {
-  background-color: #343e43;
-  color: #fff;
+/* 禁用折叠图标旋转 */
+.key-list :deep(.n-tree-node-switcher--expanded) {
+  transition: none !important;
+  transform: none !important;
 }
 </style>

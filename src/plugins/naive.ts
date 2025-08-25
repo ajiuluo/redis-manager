@@ -31,6 +31,7 @@ import {
   NLoadingBarProvider,
   NSelect,
   NTree,
+  NTag,
 } from "naive-ui";
 
 export const naive = create({
@@ -65,6 +66,7 @@ export const naive = create({
     NLoadingBarProvider,
     NSelect,
     NTree,
+    NTag,
     // 更多需要用的组件可以在这里加
   ],
 });

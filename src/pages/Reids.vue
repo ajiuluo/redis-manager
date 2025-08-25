@@ -40,19 +40,66 @@
         </template>
         <template #2>
           <n-layout-content>
-            <n-card style="height: 100%" v-show="selectKeyValue">
-              <VueMonacoEditor
-                v-model:value="formattedJson"
-                language="json"
-                theme="vs-dark"
-                :options="{
-                  automaticLayout: true,
-                  minimap: { enabled: false },
-                  scrollBeyondLastLine: false,
-                  wordWrap: 'on',
-                }"
-                style="height: 100%; width: 100%"
-              />
+            <n-card class="editor-card" v-show="selectKeyValue">
+              <div class="editor-header">
+                <n-input
+                  class="input"
+                  readonly
+                  type="text"
+                  style="--n-padding-left: 0"
+                  v-model:value="selectKey"
+                >
+                  <template #prefix>
+                    <n-tag
+                      :bordered="false"
+                      style="
+                        margin-right: 8px;
+                        height: 100%;
+                        background-color: #487ce7;
+                      "
+                    >
+                      KEY
+                    </n-tag>
+                  </template>
+                </n-input>
+                <n-input
+                  class="input"
+                  readonly
+                  type="text"
+                  style="--n-padding-left: 0"
+                  v-model:value="ttlValue"
+                >
+                  <template #prefix>
+                    <n-tag
+                      :bordered="false"
+                      style="
+                        margin-right: 8px;
+                        height: 100%;
+                        background-color: #487ce7;
+                      "
+                    >
+                      TTL
+                    </n-tag>
+                  </template>
+                </n-input>
+              </div>
+              <div class="editor-container">
+                <VueMonacoEditor
+                  v-model:value="formattedJson"
+                  language="json"
+                  theme="vs-dark"
+                  :options="{
+                    automaticLayout: true,
+                    minimap: { enabled: false },
+                    scrollBeyondLastLine: false,
+                    wordWrap: 'on',
+                    validate: true,
+                  }"
+                />
+              </div>
+              <div class="editor-footer">
+                <n-button type="primary" size="small"> 保存 </n-button>
+              </div>
             </n-card>
           </n-layout-content>
         </template>
@@ -89,12 +136,15 @@ const centerDialogVisible = ref(false);
 const connections = reactive<Connection[]>([]);
 const siderRef = ref<LayoutSiderInst | null>(null);
 const selectKeyValue = ref("");
+const selectKey = ref(" ");
+const ttlValue = ref("-1");
 
 const message = useMessage();
 
 const handleSelectKey = async (data: { id: number; key: string }) => {
   try {
     const value = await redisApi.getValue(data.id, data.key);
+    selectKey.value = data.key;
     selectKeyValue.value = value;
   } catch (err) {
     message.error("获取值失败");
@@ -220,5 +270,39 @@ onMounted(refreshConnections);
 .n-button {
   color: #f5f2f2;
   transition: color 0.3s ease;
+}
+.editor-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-header {
+  flex: 0 0 auto; /* 固定高度 */
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.editor-container {
+  margin-top: 10px;
+  height: 600px; /* ⭐ 关键：防止子元素溢出 */
+  border: 1px solid #ccc;
+}
+
+.editor-container > * {
+  width: 100%;
+  height: 100%; /* 让 Monaco 撑满容器 */
+}
+.editor-footer {
+  margin-top: 10px;
+  flex: 0 0 auto; /* 固定高度 */
+  display: flex;
+  align-items: center;
+}
+
+.input {
+  border-radius: 4px;
+  border: 1px solid #ccc;
 }
 </style>
