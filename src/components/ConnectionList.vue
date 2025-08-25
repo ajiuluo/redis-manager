@@ -39,16 +39,14 @@
             <n-button>新增key</n-button>
           </div>
 
-          <n-list v-if="hasKeys(connection.id)" class="key-list">
-            <n-list-item
-              v-for="key in getKeys(connection.id)"
-              :key="key"
-              @click.stop="onSelectKey(connection.id as number, key)"
-              class="key-item"
-            >
-              {{ key }}
-            </n-list-item>
-          </n-list>
+          <n-tree
+            class="key-list"
+            v-if="hasKeys(connection.id)"
+            :data="getKeys(connection.id)"
+            :selected-key="selectedKeyMap[connection.id!]"
+            selectable
+            :node-props="nodeProps(connection.id!)"
+          />
         </n-collapse-item>
       </n-collapse>
 
@@ -72,6 +70,7 @@ import { onMounted, reactive, ref } from "vue";
 import { Connection } from "../types/connection";
 import { Delete16Regular, DocumentEdit20Regular } from "@vicons/fluent";
 import { useDialog, useMessage, LoadingBarProviderInst } from "naive-ui";
+import type { TreeOption } from "naive-ui";
 import ConnectionForm from "../components/ConnectionForm.vue";
 import redisApi from "../api/redis";
 
@@ -91,9 +90,12 @@ const dialog = useDialog();
 
 const currentConnection = reactive<Partial<Connection>>({});
 const showEditModal = ref(false);
-const connectionKeysMap = reactive<Record<number, string[] | undefined>>({});
+const connectionKeysMap = reactive<Record<number, TreeOption[] | undefined>>(
+  {}
+);
 const loadingBar = ref<LoadingBarProviderInst | null>(null);
 const selectedKey = ref<string | null>(null);
+const selectedKeyMap = reactive<Record<number, string | null>>({});
 
 const optionsRef = ref([
   { label: "DB1", value: "1" },
@@ -131,13 +133,52 @@ const toggleConnectionKeys = async (connection: Connection) => {
 
   try {
     const keys = await redisApi.listKeys(connection.id);
-    connectionKeysMap[connection.id] = keys;
+    connectionKeysMap[connection.id] = buildTree(keys);
+    // console.log(connectionKeysMap[connection.id]);
   } catch (error) {
     console.error("获取键列表失败:", error);
     message.error("获取键列表失败");
   } finally {
     if (loadingBar.value) loadingBar.value.finish(); // 完成顶部加载条
   }
+};
+
+const buildTree = (paths: string[]): TreeOption[] => {
+  const root: Record<string, TreeOption> = {};
+  for (const path of paths) {
+    const parts = path.split(":");
+    let currentLevel = root;
+    let fullKey = "";
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      fullKey = fullKey ? `${fullKey}:${part}` : part;
+      if (!currentLevel[part]) {
+        currentLevel[part] = {
+          label: part,
+          key: fullKey,
+          children: {},
+        } as any;
+      }
+      if (i < parts.length - 1) {
+        currentLevel = (currentLevel[part].children as any) || {};
+        currentLevel[part] = currentLevel[part] || {};
+      }
+    }
+  }
+
+  // 递归把 children 从对象转数组
+  const convert = (nodeMap: Record<string, TreeOption>): TreeOption[] => {
+    return Object.values(nodeMap).map((node) => ({
+      label: node.label,
+      key: node.key,
+      children:
+        node.children && Object.keys(node.children).length > 0
+          ? convert(node.children as any)
+          : undefined,
+    }));
+  };
+
+  return convert(root);
 };
 
 const handleEditConnection = (connection: Connection) => {
@@ -165,8 +206,16 @@ const handleDeleteConnection = (connection: Connection) => {
   });
 };
 
-const onSelectKey = (id: number, key: string) => {
-  emit("on-select-key", { id, key });
+const nodeProps = (id: number) => ({ option }:any) => {
+  return {
+    onClick: () => {
+      if (option.children) { 
+        return;
+      }
+      const key: string = option.key;
+      emit("on-select-key", { id, key });
+    },
+  };
 };
 onMounted(() => {
   if (optionsRef.value.length > 0) {
@@ -260,8 +309,8 @@ onMounted(() => {
 .key-list {
   max-height: 500px;
   overflow-y: auto;
-  margin-top: 8px;
-  font-size: 12px;
+  /*margin-top: 8px;*/
+  font-size: 14px;
 }
 
 .key-item:hover {

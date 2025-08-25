@@ -30,6 +30,7 @@ import {
   NSpin,
   NLoadingBarProvider,
   NSelect,
+  NTree,
 } from "naive-ui";
 
 export const naive = create({
@@ -63,6 +64,7 @@ export const naive = create({
     NSpin,
     NLoadingBarProvider,
     NSelect,
+    NTree,
     // 更多需要用的组件可以在这里加
   ],
 });
