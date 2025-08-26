@@ -20,6 +20,13 @@
             <div class="action-icons">
               <n-icon
                 size="20"
+                class="icon flush-icon"
+                @click.stop="handleFlushConnection(connection)"
+              >
+                <ArrowClockwise16Regular />
+              </n-icon>
+              <n-icon
+                size="20"
                 class="icon edit-icon"
                 @click.stop="handleEditConnection(connection)"
               >
@@ -36,8 +43,9 @@
           </template>
           <div class="key-container">
             <n-select
-              v-model:value="selectedKey"
-              :options="optionsRef"
+              v-model:value="selectedKeyMap[connection.id!]"
+              :options="dbOptions"
+              @update:value="handleUpdateSelectedValue(connection)"
               style="width: 150px"
             ></n-select>
             <n-button type="info" style="width: 150px; color: #fff"
@@ -65,7 +73,6 @@
             v-if="hasKeys(connection.id)"
             :data="getKeys(connection.id)"
             :render-switcher-icon="renderSwitcherIconWithExpanded"
-            :selected-key="selectedKeyMap[connection.id!]"
             selectable
             :node-props="nodeProps(connection.id!)"
           />
@@ -88,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref, h } from "vue";
+import { reactive, ref, h } from "vue";
 import { Connection } from "../types/connection";
 import {
   Delete16Regular,
@@ -96,6 +103,7 @@ import {
   FolderOpen16Regular,
   Folder48Regular,
   Search16Regular,
+  ArrowClockwise16Regular,
 } from "@vicons/fluent";
 import { useDialog, useMessage, LoadingBarProviderInst } from "naive-ui";
 import type { TreeOption } from "naive-ui";
@@ -106,7 +114,7 @@ import redisApi from "../api/redis";
 interface Emits {
   (e: "delete", id: number | undefined): void;
   (e: "update", connection: Connection): void;
-  (e: "on-select-key", data: { id: number; key: string }): void;
+  (e: "on-select-key", data: { id: number; db: number; key: string }): void;
 }
 
 defineProps<{
@@ -123,28 +131,11 @@ const connectionKeysMap = reactive<Record<number, TreeOption[] | undefined>>(
   {}
 );
 const loadingBar = ref<LoadingBarProviderInst | null>(null);
-const selectedKey = ref<string | null>(null);
-const selectedKeyMap = reactive<Record<number, string | null>>({});
+const selectedKeyMap = reactive<Record<number, number | null>>({});
 const expandedMap = reactive<Record<number, boolean>>({});
 const pattern = ref("");
 
-const optionsRef = ref([
-  { label: "DB1", value: "1" },
-  { label: "DB2", value: "2" },
-  { label: "DB3", value: "3" },
-  { label: "DB4", value: "4" },
-  { label: "DB5", value: "5" },
-  { label: "DB6", value: "6" },
-  { label: "DB7", value: "7" },
-  { label: "DB8", value: "8" },
-  { label: "DB9", value: "9" },
-  { label: "DB10", value: "10" },
-  { label: "DB11", value: "11" },
-  { label: "DB12", value: "12" },
-  { label: "DB13", value: "13" },
-  { label: "DB14", value: "14" },
-  { label: "DB15", value: "15" },
-]);
+const dbOptions = ref<any[]>([]);
 
 const connectionTitle = (conn: Connection) =>
   conn.connectionName || `${conn.host}:${conn.port}`;
@@ -164,16 +155,48 @@ const toggleConnectionKeys = async (connection: Connection) => {
   if (loadingBar.value) loadingBar.value.start(); // 开始顶部加载条
 
   try {
-    const keys = await redisApi.listKeys(connection.id);
+    await initializeDbOptions(connection.id);
+    const selectedKey = selectedKeyMap[connection.id!]
+      ? selectedKeyMap[connection.id!]
+      : 0;
+    const keys = await redisApi.listKeys(connection.id, selectedKey as number);
     connectionKeysMap[connection.id] = buildTree(keys);
     expandedMap[connection.id!] = true;
-    // console.log(connectionKeysMap[connection.id]);
   } catch (error) {
     console.error("获取键列表失败:", error);
     message.error("获取键列表失败");
   } finally {
     if (loadingBar.value) loadingBar.value.finish(); // 完成顶部加载条
   }
+};
+
+const initializeDbOptions = async (id: number) => {
+  try {
+    const info: any = await redisApi.info(id);
+    dbOptions.value = Object.entries(info.keyspace)
+      .map(([k, v]) => ({
+        label: `${k} (${(v as any).keys})`,
+        value: parseInt(k.slice(2)),
+      }))
+      .sort((a, b) => a.value - b.value);
+
+    if (dbOptions.value.length > 0 && selectedKeyMap[id] === undefined) {
+      selectedKeyMap[id] = dbOptions.value[0].value;
+    }
+  } catch (error) {
+    console.error("获取数据库选项失败:", error);
+    message.error("获取数据库选项失败");
+  }
+};
+
+const handleUpdateSelectedValue = async (connection: Connection) => {
+  console.log("更新选中值", selectedKeyMap[connection.id!]);
+  connectionKeysMap[connection.id!] = undefined;
+  await toggleConnectionKeys(connection);
+};
+
+const handleFlushConnection = async (connection: Connection) => {
+  await handleUpdateSelectedValue(connection);
 };
 
 const buildTree = (paths: string[]): TreeOption[] => {
@@ -248,20 +271,21 @@ const nodeProps =
           return;
         }
         const key: string = option.key;
-        emit("on-select-key", { id, key });
+        emit("on-select-key", { id, db: selectedKeyMap[id]!, key });
       },
     };
   };
+
 const renderSwitcherIconWithExpanded = ({ expanded }: { expanded: boolean }) =>
   h(NIcon, null, {
     default: () => h(expanded ? FolderOpen16Regular : Folder48Regular),
   });
 
-onMounted(() => {
-  if (optionsRef.value.length > 0) {
-    selectedKey.value = optionsRef.value[0].value;
-  }
-});
+// onMounted(() => {
+//   if (dbOptions.value.length > 0) {
+//     selectedKey.value = dbOptions.value[0].value;
+//   }
+// });
 </script>
 
 <style scoped>
@@ -357,7 +381,7 @@ onMounted(() => {
 }
 
 .key-list {
-  max-height: 500px;
+  height: 400px;
   overflow-y: auto;
   /*margin-top: 8px;*/
   font-size: 14px;

@@ -19,12 +19,14 @@
     <n-layout has-sider class="has-sider-layout">
       <n-split
         direction="horizontal"
-        :default-size="0.3"
+        :default-size="0.25"
         :max="0.75"
         :min="0.25"
+        :resize-trigger-size="2"
       >
         <template #1>
           <n-layout-sider
+            class="layout-sider"
             ref="siderRef"
             content-style="padding: 5px;"
             :width="'100%'"
@@ -93,7 +95,6 @@
                     minimap: { enabled: false },
                     scrollBeyondLastLine: false,
                     wordWrap: 'on',
-                    validate: true,
                   }"
                 />
               </div>
@@ -141,9 +142,13 @@ const ttlValue = ref("-1");
 
 const message = useMessage();
 
-const handleSelectKey = async (data: { id: number; key: string }) => {
+const handleSelectKey = async (data: {
+  id: number;
+  db: number;
+  key: string;
+}) => {
   try {
-    const value = await redisApi.getValue(data.id, data.key);
+    const value = await redisApi.getValue(data.id, data.db, data.key);
     selectKey.value = data.key;
     selectKeyValue.value = value;
   } catch (err) {
@@ -236,16 +241,20 @@ onMounted(refreshConnections);
 .full-layout {
   height: 100%;
   width: 100%;
-  background-color: #121212;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 .n-layout-header {
-  box-shadow: 0 2px 8px rgba(82, 81, 81, 0.2);
   z-index: 10;
   height: 8vh;
+  border-bottom: 0.5px solid #ccc;
 }
+.layout-sider{
+    overflow: auto;
+    height: 100%;
+}
+
 .has-sider-layout {
   height: 92vh;
 }
@@ -256,14 +265,8 @@ onMounted(refreshConnections);
   height: 100%;
   padding-left: 10px;
 }
-.n-layout-sider {
-  box-shadow: 2px 0 8px rgba(255, 255, 255, 0.1);
-  color: #ccc;
-}
+
 .n-layout-content {
-  margin: 10px 0 0 10px;
-  border-radius: 8px;
-  box-shadow: 2px 0 8px rgba(255, 255, 255, 0.1);
   overflow: auto;
   height: 100%;
 }
@@ -272,9 +275,12 @@ onMounted(refreshConnections);
   transition: color 0.3s ease;
 }
 .editor-card {
-  height: 100%;
+  padding: 0px 20px 0px 20px;
+  height: 800px;
   display: flex;
   flex-direction: column;
+  background-color: #1e1e1e;
+  border: none;
 }
 
 .editor-header {
@@ -286,11 +292,11 @@ onMounted(refreshConnections);
 
 .editor-container {
   margin-top: 10px;
-  height: 600px; /* ⭐ 关键：防止子元素溢出 */
-  border: 1px solid #ccc;
+  border: 0.1px solid #ccc;
 }
 
 .editor-container > * {
+  min-height: 650px; /* ⭐ 关键：防止子元素溢出 */
   width: 100%;
   height: 100%; /* 让 Monaco 撑满容器 */
 }
@@ -303,6 +309,6 @@ onMounted(refreshConnections);
 
 .input {
   border-radius: 4px;
-  border: 1px solid #ccc;
+  border: 0.5px solid #ccc;
 }
 </style>
