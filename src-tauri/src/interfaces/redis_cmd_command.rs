@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::application::{query::redis_info::RedisInfo, redis_cmd_service::RedisCmdService};
+use crate::application::{query::{redis_info::RedisInfo, tree_node::Tree}, redis_cmd_service::RedisCmdService};
 
 #[tauri::command]
 pub fn command_get_value(
@@ -37,6 +37,16 @@ pub fn command_keys(
 ) -> Result<Vec<String>, String> {
     let keys = svc.keys(id, db).map_err(|e| e.to_string())?;
     Ok(keys)
+}
+
+#[tauri::command]
+pub fn command_keys_tree(
+    svc: tauri::State<'_, Arc<RedisCmdService>>,
+    db: u8,
+    id: i32,
+) -> Result<Vec<Tree>, String> {
+    let tree = svc.keys_tree(id, db).map_err(|e| e.to_string())?;
+    Ok(tree)
 }
 
 #[tauri::command]

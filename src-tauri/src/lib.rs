@@ -32,6 +32,7 @@ pub fn run() {
             interfaces::redis_cmd_command::command_get_value,
             interfaces::redis_cmd_command::command_close_connection,
             interfaces::redis_cmd_command::command_info,
+            interfaces::redis_cmd_command::command_keys_tree,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,12 +1,11 @@
 <template>
   <n-loading-bar-provider ref="loadingBar">
     <div class="connection-container">
-      <n-collapse :accordion="true">
+      <n-collapse :accordion="true" class="connection-collapse">
         <n-collapse-item
           v-for="connection in connections"
           :key="connection.id"
           class="connection-item"
-          size="small"
           @click="toggleConnectionKeys(connection)"
           v-model:expanded="expandedMap[connection.id!]"
         >
@@ -95,7 +94,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, h } from "vue";
+import { reactive, ref, h,nextTick } from "vue";
 import { Connection } from "../types/connection";
 import {
   Delete16Regular,
@@ -159,8 +158,8 @@ const toggleConnectionKeys = async (connection: Connection) => {
     const selectedKey = selectedKeyMap[connection.id!]
       ? selectedKeyMap[connection.id!]
       : 0;
-    const keys = await redisApi.listKeys(connection.id, selectedKey as number);
-    connectionKeysMap[connection.id] = buildTree(keys);
+    const keys = await redisApi.treeKeys(connection.id, selectedKey as number);
+    connectionKeysMap[connection.id] = keys;
     expandedMap[connection.id!] = true;
   } catch (error) {
     console.error("获取键列表失败:", error);
@@ -199,47 +198,29 @@ const handleFlushConnection = async (connection: Connection) => {
   await handleUpdateSelectedValue(connection);
 };
 
-const buildTree = (paths: string[]): TreeOption[] => {
-  const root: Record<string, TreeOption> = {};
-  for (const path of paths) {
-    const parts = path.split(":");
-    let currentLevel = root;
-    let fullKey = "";
-    for (let i = 0; i < parts.length; i++) {
-      const part = parts[i];
-      fullKey = fullKey ? `${fullKey}:${part}` : part;
-      if (!currentLevel[part]) {
-        currentLevel[part] = {
-          label: part,
-          key: fullKey,
-          children: {},
-        } as any;
-      }
-      if (i < parts.length - 1) {
-        currentLevel = (currentLevel[part].children as any) || {};
-        currentLevel[part] = currentLevel[part] || {};
-      }
-    }
-  }
-
-  // 递归把 children 从对象转数组
-  const convert = (nodeMap: Record<string, TreeOption>): TreeOption[] => {
-    return Object.values(nodeMap).map((node) => ({
-      label: node.label,
-      key: node.key,
-      children:
-        node.children && Object.keys(node.children).length > 0
-          ? convert(node.children as any)
-          : undefined,
-    }));
-  };
-
-  return convert(root);
-};
 
 const handleEditConnection = (connection: Connection) => {
-  Object.assign(currentConnection, { ...connection });
-  showEditModal.value = true;
+  if (expandedMap[connection.id!]) {
+    dialog.warning({
+      title: "关闭连接",
+      content: `确认关闭连接 ${connectionTitle(connection)} 吗？`,
+      positiveText: "确认",
+      negativeText: "取消",
+      async onPositiveClick() {
+        expandedMap[connection.id!] = false;
+        await nextTick(); // 等待折叠面板收起
+
+        Object.assign(currentConnection, { ...connection });
+        showEditModal.value = true;
+      },
+      onNegativeClick() {
+        message.info("已取消关闭操作");
+      },
+    });
+  } else {
+    Object.assign(currentConnection, { ...connection });
+    showEditModal.value = true;
+  }
 };
 
 const handleUpdateSubmit = (connection: Connection) => {
@@ -278,7 +259,10 @@ const nodeProps =
 
 const renderSwitcherIconWithExpanded = ({ expanded }: { expanded: boolean }) =>
   h(NIcon, null, {
-    default: () => h(expanded ? FolderOpen16Regular : Folder48Regular),
+    default: () =>
+      h(expanded ? FolderOpen16Regular : Folder48Regular, {
+        style: { color: "#409eff" },
+      }),
   });
 
 // onMounted(() => {
@@ -298,14 +282,12 @@ const renderSwitcherIconWithExpanded = ({ expanded }: { expanded: boolean }) =>
   -webkit-user-select: none;
   width: 100%;
 }
-
 .connection-item {
   background-color: transparent; /* 折叠内容透明 */
   border-radius: 6px;
   cursor: pointer;
   transition: background-color 0.3s ease, box-shadow 0.3s ease;
   user-select: none;
-  margin-top: 8px;
   width: 100%;
   font-size: 16px;
 }
@@ -314,10 +296,10 @@ const renderSwitcherIconWithExpanded = ({ expanded }: { expanded: boolean }) =>
 .connection-item :deep(.n-collapse-item__header) {
   background-color: var(--item-bg);
   border-radius: 6px;
-  min-height: 48px;
   padding-left: 6px;
   display: flex;
   align-items: center;
+  min-height: 46px;
 }
 
 /* hover 效果放到 header 上 */
