@@ -13,6 +13,16 @@ pub struct TreeNode {
     children_map: HashMap<String, Tree>, // 提速查找
 }
 
+// 用于前端的树节点结构
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RedisTreeNodeDto {
+    pub key: String,
+    pub label: String,
+    #[serde(rename = "type")]
+    pub node_type: String,
+    pub children: Option<Vec<RedisTreeNodeDto>>,
+}
+
 impl TreeNode {
     fn new(label: String, key: String) -> Self {
         Self {
@@ -90,5 +100,43 @@ impl TreeNode {
         }
 
         map_to_vec(&root)
+    }
+
+    // 将内部Tree结构转换为前端DTO
+    pub fn build_dto(keys: Vec<String>) -> Vec<RedisTreeNodeDto> {
+        let internal_trees = Self::build(keys.clone());
+        
+        fn convert_to_dto(tree: &Tree, original_keys: &[String]) -> RedisTreeNodeDto {
+            let node = tree.borrow();
+            let node_type = if node.children.is_some() && !node.children.as_ref().unwrap().is_empty() {
+                "folder".to_string()
+            } else {
+                // 检查是否是实际的键
+                if original_keys.contains(&node.key) {
+                    "key".to_string()
+                } else {
+                    "folder".to_string()
+                }
+            };
+            
+            let children = if let Some(ref children) = node.children {
+                if children.is_empty() {
+                    None
+                } else {
+                    Some(children.iter().map(|child| convert_to_dto(child, original_keys)).collect())
+                }
+            } else {
+                None
+            };
+            
+            RedisTreeNodeDto {
+                key: node.key.clone(),
+                label: node.label.clone(),
+                node_type,
+                children,
+            }
+        }
+        
+        internal_trees.iter().map(|tree| convert_to_dto(tree, &keys)).collect()
     }
 }

@@ -46,7 +46,7 @@
 <script lang="ts" setup>
 import { ref, reactive } from "vue";
 import { type FormInst, type FormRules } from "naive-ui";
-import type { Connection } from "../types";
+import type { Connection } from "../types/connection";
 
 const defaultConnection: Connection = {
   host: "127.0.0.1",

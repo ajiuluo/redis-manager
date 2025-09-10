@@ -1,13 +1,17 @@
 <template>
   <n-loading-bar-provider ref="loadingBar">
     <div class="connection-container">
-      <n-collapse :accordion="true" class="connection-collapse">
+      <n-collapse 
+        :accordion="true" 
+        v-model:expanded-names="expandedNames"
+        class="connection-collapse"
+        @update:expanded-names="handleExpandedChange"
+      >
         <n-collapse-item
           v-for="connection in connections"
           :key="connection.id"
+          :name="connection.id"
           class="connection-item"
-          @click="toggleConnectionKeys(connection)"
-          v-model:expanded="expandedMap[connection.id!]"
         >
           <template #arrow>
             <n-icon> </n-icon>
@@ -94,7 +98,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, h,nextTick } from "vue";
+import { reactive, ref, h, nextTick } from "vue";
 import { Connection } from "../types/connection";
 import {
   Delete16Regular,
@@ -116,9 +120,11 @@ interface Emits {
   (e: "on-select-key", data: { id: number; db: number; key: string }): void;
 }
 
-defineProps<{
+interface Props {
   connections: Connection[];
-}>();
+}
+
+const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 
 const message = useMessage();
@@ -131,7 +137,8 @@ const connectionKeysMap = reactive<Record<number, TreeOption[] | undefined>>(
 );
 const loadingBar = ref<LoadingBarProviderInst | null>(null);
 const selectedKeyMap = reactive<Record<number, number | null>>({});
-const expandedMap = reactive<Record<number, boolean>>({});
+// 使用 n-collapse 的 expandedNames 模式替代自定义 expandedMap
+const expandedNames = ref<(string | number)[]>([]);
 const pattern = ref("");
 
 const dbOptions = ref<any[]>([]);
@@ -142,15 +149,27 @@ const connectionTitle = (conn: Connection) =>
 const hasKeys = (id?: number) => id && connectionKeysMap[id] !== undefined;
 const getKeys = (id?: number) => (id ? connectionKeysMap[id] || [] : []);
 
-const toggleConnectionKeys = async (connection: Connection) => {
+// 处理手风琴面板展开状态变化
+const handleExpandedChange = async (names: (string | number)[]) => {
+  expandedNames.value = names;
+  
+  // 如果有新展开的面板，加载其数据
+  if (names.length > 0) {
+    const connectionId = names[0] as number;
+    const connection = props.connections.find(c => c.id === connectionId);
+    if (connection && !hasKeys(connectionId)) {
+      await loadConnectionData(connection);
+    }
+  }
+};
+
+// 加载连接数据
+const loadConnectionData = async (connection: Connection) => {
   if (!connection.id) {
     message.error("连接信息不存在");
     return;
   }
-  if (hasKeys(connection.id)) {
-    expandedMap[connection.id!] = !expandedMap[connection.id!];
-    return;
-  }
+
   if (loadingBar.value) loadingBar.value.start(); // 开始顶部加载条
 
   try {
@@ -158,9 +177,8 @@ const toggleConnectionKeys = async (connection: Connection) => {
     const selectedKey = selectedKeyMap[connection.id!]
       ? selectedKeyMap[connection.id!]
       : 0;
-    const keys = await redisApi.treeKeys(connection.id, selectedKey as number);
-    connectionKeysMap[connection.id] = keys;
-    expandedMap[connection.id!] = true;
+    const keys = await redisApi.keysTree(connection.id, selectedKey as number);
+    connectionKeysMap[connection.id] = keys as any;
   } catch (error) {
     console.error("获取键列表失败:", error);
     message.error("获取键列表失败");
@@ -171,7 +189,7 @@ const toggleConnectionKeys = async (connection: Connection) => {
 
 const initializeDbOptions = async (id: number) => {
   try {
-    const info: any = await redisApi.info(id);
+    const info: any = await redisApi.getServerInfo(id);
     dbOptions.value = Object.entries(info.keyspace)
       .map(([k, v]) => ({
         label: `${k} (${(v as any).keys})`,
@@ -189,9 +207,8 @@ const initializeDbOptions = async (id: number) => {
 };
 
 const handleUpdateSelectedValue = async (connection: Connection) => {
-  console.log("更新选中值", selectedKeyMap[connection.id!]);
   connectionKeysMap[connection.id!] = undefined;
-  await toggleConnectionKeys(connection);
+  await loadConnectionData(connection);
 };
 
 const handleFlushConnection = async (connection: Connection) => {
@@ -200,14 +217,16 @@ const handleFlushConnection = async (connection: Connection) => {
 
 
 const handleEditConnection = (connection: Connection) => {
-  if (expandedMap[connection.id!]) {
+  const isExpanded = expandedNames.value.includes(connection.id!);
+  
+  if (isExpanded) {
     dialog.warning({
       title: "关闭连接",
       content: `确认关闭连接 ${connectionTitle(connection)} 吗？`,
       positiveText: "确认",
       negativeText: "取消",
       async onPositiveClick() {
-        expandedMap[connection.id!] = false;
+        expandedNames.value = []; // 关闭所有展开的面板
         await nextTick(); // 等待折叠面板收起
 
         Object.assign(currentConnection, { ...connection });
@@ -265,11 +284,6 @@ const renderSwitcherIconWithExpanded = ({ expanded }: { expanded: boolean }) =>
       }),
   });
 
-// onMounted(() => {
-//   if (dbOptions.value.length > 0) {
-//     selectedKey.value = dbOptions.value[0].value;
-//   }
-// });
 </script>
 
 <style scoped>

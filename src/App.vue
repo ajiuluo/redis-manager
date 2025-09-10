@@ -6,14 +6,14 @@
 		<n-global-style />
 		<n-dialog-provider>
 			<n-message-provider>
-				<Redis />
+				<RedisDashboard />
 			</n-message-provider>
 		</n-dialog-provider>
 	</n-config-provider>
 </template>
 
 <script setup>
-	import Redis from "./pages/Reids.vue";
+	import RedisDashboard from "./pages/RedisDashboard.vue";
 	// main.ts 或 App.vue 中
 	import { darkTheme } from "naive-ui";
 	import hljs from "highlight.js/lib/core";

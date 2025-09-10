@@ -32,6 +32,11 @@ import {
   NSelect,
   NTree,
   NTag,
+  NDataTable,
+  NTabs,
+  NTabPane,
+  NSwitch,
+  NText,
 } from "naive-ui";
 
 export const naive = create({
@@ -67,6 +72,11 @@ export const naive = create({
     NSelect,
     NTree,
     NTag,
+    NDataTable,
+    NTabs,
+    NTabPane,
+    NSwitch,
+    NText,
     // 更多需要用的组件可以在这里加
   ],
 });
