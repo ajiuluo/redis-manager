@@ -75,11 +75,8 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, reactive } from 'vue'
-import { useMessage, useDialog } from 'naive-ui'
+import { useMessage } from 'naive-ui'
 import {
-  Database20Regular,
-  Edit16Regular,
-  Delete16Regular,
   Search16Regular,
   ArrowSync16Regular
 } from '@vicons/fluent'
@@ -101,7 +98,6 @@ const emit = defineEmits<{
 }>()
 
 const message = useMessage()
-const dialog = useDialog()
 
 // 状态管理
 const isConnected = ref(false)
@@ -245,7 +241,7 @@ const autoConnect = async () => {
 }
 
 // 监听展开状态变化，在展开时自动连接
-watch(() => props.isExpanded, async (newExpanded, oldExpanded) => {
+watch(() => props.isExpanded, async (newExpanded) => {
   if (newExpanded && !isConnected.value && !connecting.value) {
     await autoConnect()
   }
@@ -262,32 +258,6 @@ watch([isConnected, connecting], ([connected, isConnecting]) => {
   }
 }, { immediate: true })
 
-const toggleConnection = async () => {
-  if (!props.connection.id) return
-  
-  connecting.value = true
-  try {
-    if (isConnected.value) {
-      // 断开连接
-      await redisApi.closeConnection(props.connection.id)
-      isConnected.value = false
-      keys.splice(0)
-      message.success('连接已断开')
-    } else {
-      // 建立连接
-      await redisApi.testConnection(props.connection.id)
-      isConnected.value = true
-      message.success('连接成功')
-      await loadKeys()
-      await loadAllDbKeysCount()
-    }
-  } catch (error) {
-    message.error(isConnected.value ? '断开连接失败' : '连接失败')
-    console.error('连接操作失败:', error)
-  } finally {
-    connecting.value = false
-  }
-}
 
 const handleDatabaseChange = async () => {
   if (!isConnected.value) return
@@ -344,9 +314,6 @@ watch(() => props.connection, () => {
   border-bottom: 1px solid var(--n-border-color);
 }
 
-.search-container {
-  /* 搜索容器样式 */
-}
 
 .keys-container {
   min-height: 200px;

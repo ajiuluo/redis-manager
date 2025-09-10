@@ -132,11 +132,11 @@ interface Props {
   loading?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), {
+withDefaults(defineProps<Props>(), {
   loading: false
 })
 
-const emit = defineEmits<{
+defineEmits<{
   create: []
   update: [connection: Connection]
   delete: [id: number]
