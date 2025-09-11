@@ -1,6 +1,8 @@
 import { createApp } from "vue";
+import { createPinia } from "pinia";
 import App from "./App.vue";
 import { naive } from "./plugins/naive";
+import i18n from "./plugins/i18n";
 
 // 抑制 ResizeObserver 的警告消息
 // 这是一个已知的浏览器问题，通常不会影响应用功能
@@ -22,4 +24,13 @@ window.addEventListener('unhandledrejection', (e) => {
   }
 });
 
-createApp(App).use(naive).mount("#app");
+// 创建Pinia实例
+const pinia = createPinia()
+
+// 创建并挂载应用
+const app = createApp(App)
+
+app.use(pinia)
+app.use(naive)
+app.use(i18n)
+app.mount("#app");

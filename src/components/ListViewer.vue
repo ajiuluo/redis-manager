@@ -5,20 +5,20 @@
         <div class="list-info">
           <n-tag type="info" size="small">List</n-tag>
           <span class="key-name">{{ keyName }}</span>
-          <n-tag size="small">{{ totalCount }} 个元素</n-tag>
+          <n-tag size="small">{{ totalCount }} {{ $t('redis.list.elementCount') }}</n-tag>
         </div>
         <div class="list-actions">
           <n-button size="small" type="primary" @click="handleAddElement">
             <template #icon>
               <n-icon><Add16Regular /></n-icon>
             </template>
-            添加元素
+            {{ $t('redis.list.addItem') }}
           </n-button>
           <n-button size="small" @click="refreshData">
             <template #icon>
               <n-icon><ArrowSync16Regular /></n-icon>
             </template>
-            刷新
+            {{ $t('common.refresh') }}
           </n-button>
         </div>
       </n-space>
@@ -26,7 +26,7 @@
 
     <div class="list-content">
       <n-spin :show="loading">
-        <n-empty v-if="!elements.length && !loading" description="List为空" />
+        <n-empty v-if="!elements.length && !loading" :description="$t('redis.list.emptyList')" />
         <n-data-table
           v-else
           :columns="columns"
@@ -41,7 +41,7 @@
     </div>
 
     <!-- 添加元素对话框 -->
-    <n-modal v-model:show="showAddDialog" preset="dialog" title="添加List元素">
+    <n-modal v-model:show="showAddDialog" preset="dialog" :title="$t('redis.list.addItem')">
       <template #default>
         <n-form
           ref="addFormRef"
@@ -50,11 +50,11 @@
           label-placement="left"
           label-width="80px"
         >
-          <n-form-item label="位置" path="position">
+          <n-form-item :label="$t('redis.list.position')" path="position">
             <n-select
               v-model:value="addForm.position"
               :options="positionOptions"
-              placeholder="选择插入位置"
+              :placeholder="$t('redis.list.selectPosition')"
             />
           </n-form-item>
           <n-form-item label="值" path="value">
@@ -62,23 +62,23 @@
               v-model:value="addForm.value"
               type="textarea"
               :rows="3"
-              placeholder="请输入元素值"
+              :placeholder="$t('redis.list.enterElementValue')"
             />
           </n-form-item>
         </n-form>
       </template>
       <template #action>
         <n-space>
-          <n-button @click="showAddDialog = false">取消</n-button>
+          <n-button @click="showAddDialog = false">{{ $t('common.cancel') }}</n-button>
           <n-button type="primary" @click="handleConfirmAdd" :loading="adding">
-            确定
+            {{ $t('common.confirm') }}
           </n-button>
         </n-space>
       </template>
     </n-modal>
 
     <!-- 编辑元素对话框 -->
-    <n-modal v-model:show="showEditDialog" preset="dialog" title="编辑元素">
+    <n-modal v-model:show="showEditDialog" preset="dialog" :title="$t('redis.list.editItem')">
       <template #default>
         <n-form
           ref="editFormRef"
@@ -87,7 +87,7 @@
           label-placement="left"
           label-width="80px"
         >
-          <n-form-item label="索引">
+          <n-form-item :label="$t('redis.list.index')">
             <n-input :value="editForm.index.toString()" readonly />
           </n-form-item>
           <n-form-item label="值" path="value">
@@ -95,16 +95,16 @@
               v-model:value="editForm.value"
               type="textarea"
               :rows="3"
-              placeholder="请输入元素值"
+              :placeholder="$t('redis.list.enterElementValue')"
             />
           </n-form-item>
         </n-form>
       </template>
       <template #action>
         <n-space>
-          <n-button @click="showEditDialog = false">取消</n-button>
+          <n-button @click="showEditDialog = false">{{ $t('common.cancel') }}</n-button>
           <n-button type="primary" @click="handleConfirmEdit" :loading="editing">
-            确定
+            {{ $t('common.confirm') }}
           </n-button>
         </n-space>
       </template>
@@ -113,8 +113,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, watch, h } from 'vue'
+import { ref, reactive, computed, onMounted, watch, h } from 'vue'
 import { useMessage, useDialog, type FormInst, type DataTableColumns } from 'naive-ui'
+import { useI18n } from 'vue-i18n'
 import {
   Add16Regular,
   ArrowSync16Regular,
@@ -136,6 +137,7 @@ interface ListElement {
 
 const props = defineProps<Props>()
 
+const { t } = useI18n()
 const message = useMessage()
 const dialog = useDialog()
 
@@ -164,44 +166,44 @@ const editForm = reactive({
 })
 
 // 表单验证规则
-const addFormRules = {
+const addFormRules = computed(() => ({
   value: {
     required: true,
-    message: '请输入元素值',
+    message: t('redis.list.elementValueRequired'),
     trigger: 'blur'
   }
-}
+}))
 
-const editFormRules = {
+const editFormRules = computed(() => ({
   value: {
     required: true,
-    message: '请输入元素值',
+    message: t('redis.list.elementValueRequired'),
     trigger: 'blur'
   }
-}
+}))
 
 // 位置选项
-const positionOptions = [
-  { label: '头部插入', value: 'head' },
-  { label: '尾部插入', value: 'tail' }
-]
+const positionOptions = computed(() => [
+  { label: t('redis.list.addLeft'), value: 'head' },
+  { label: t('redis.list.addRight'), value: 'tail' }
+])
 
 // 表格列定义
-const columns: DataTableColumns<ListElement> = [
+const columns = computed<DataTableColumns<ListElement>>(() => [
   {
-    title: '索引',
+    title: t('redis.list.index'),
     key: 'index',
     width: 80
   },
   {
-    title: '值',
+    title: t('redis.list.value'),
     key: 'value',
     ellipsis: {
       tooltip: true
     }
   },
   {
-    title: '操作',
+    title: t('common.actions'),
     key: 'actions',
     width: 120,
     render: (row) => {
@@ -237,7 +239,7 @@ const columns: DataTableColumns<ListElement> = [
       ])
     }
   }
-]
+])
 
 // 方法
 const loadData = async () => {
@@ -253,8 +255,8 @@ const loadData = async () => {
       totalCount.value = 0
     }
   } catch (error) {
-    message.error('加载List数据失败')
-    console.error('加载List数据失败:', error)
+    message.error(t('errors.loadError'))
+    console.error('Failed to load List data:', error)
   } finally {
     loading.value = false
   }
@@ -284,15 +286,15 @@ const handleConfirmAdd = async () => {
       await redisApi.rpush(props.connectionId, props.database, props.keyName, addForm.value)
     }
     
-    message.success('添加元素成功')
+    message.success(t('redis.list.addElementSuccess'))
     showAddDialog.value = false
     await loadData()
   } catch (error) {
     if (error && typeof error === 'object' && 'message' in error) {
       return
     }
-    message.error('添加元素失败')
-    console.error('添加元素失败:', error)
+    message.error(t('redis.list.addElementFailed'))
+    console.error('Failed to add element:', error)
   } finally {
     adding.value = false
   }
@@ -312,15 +314,15 @@ const handleConfirmEdit = async () => {
     editing.value = true
     
     await redisApi.lset(props.connectionId, props.database, props.keyName, editForm.index, editForm.value)
-    message.success('更新元素成功')
+    message.success(t('redis.list.updateElementSuccess'))
     showEditDialog.value = false
     await loadData()
   } catch (error) {
     if (error && typeof error === 'object' && 'message' in error) {
       return
     }
-    message.error('更新元素失败')
-    console.error('更新元素失败:', error)
+    message.error(t('redis.list.updateElementFailed'))
+    console.error('Failed to update element:', error)
   } finally {
     editing.value = false
   }
@@ -328,22 +330,22 @@ const handleConfirmEdit = async () => {
 
 const handleDeleteElement = (index: number) => {
   dialog.warning({
-    title: '确认删除',
-    content: `确定要删除索引为 ${index} 的元素吗？`,
-    positiveText: '删除',
-    negativeText: '取消',
+    title: t('common.confirmDelete'),
+    content: t('redis.list.confirmDeleteElement', { index }),
+    positiveText: t('common.delete'),
+    negativeText: t('common.cancel'),
     onPositiveClick: async () => {
       try {
         // 先获取元素值，然后删除
         const element = elements.value.find(e => e.index === index)
         if (element) {
           await redisApi.lrem(props.connectionId, props.database, props.keyName, 1, element.value)
-          message.success('删除元素成功')
+          message.success(t('redis.list.deleteElementSuccess'))
           await loadData()
         }
       } catch (error) {
-        message.error('删除元素失败')
-        console.error('删除元素失败:', error)
+        message.error(t('redis.list.deleteElementFailed'))
+        console.error('Failed to delete element:', error)
       }
     }
   })

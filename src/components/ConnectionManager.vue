@@ -3,7 +3,7 @@
     <!-- 头部操作区 -->
     <div class="manager-header">
       <n-space justify="space-between" align="center">
-        <span class="title">连接管理</span>
+        <span class="title">{{ $t('connection.title') }}</span>
         <n-space size="small">
           <n-button
             size="small"
@@ -14,7 +14,7 @@
             <template #icon>
               <n-icon><Add16Regular /></n-icon>
             </template>
-            新建
+            {{ $t('common.new') }}
           </n-button>
           <n-button
             size="small"
@@ -24,7 +24,7 @@
             <template #icon>
               <n-icon><ArrowSync16Regular /></n-icon>
             </template>
-            刷新
+            {{ $t('common.refresh') }}
           </n-button>
         </n-space>
       </n-space>
@@ -34,7 +34,7 @@
     <div class="connection-list">
       <n-empty
         v-if="!connections.length && !loading"
-        description="暂无连接"
+        :description="$t('connection.noConnections')"
         size="small"
       >
         <template #icon>
@@ -42,7 +42,7 @@
         </template>
         <template #extra>
           <n-button size="small" @click="$emit('create')">
-            创建第一个连接
+            {{ $t('connection.createFirstConnection') }}
           </n-button>
         </template>
       </n-empty>
@@ -224,7 +224,7 @@ const getConnectionTitle = (connection: Connection) => {
   justify-content: space-between;
   align-items: center;
   width: 100%;
-  padding: 8px 12px;
+  padding: 8px 0px;
 }
 
 .connection-info {

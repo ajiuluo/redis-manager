@@ -37,11 +37,17 @@
     :loading="dialogLoading"
     @submit="handleConnectionSubmit"
   />
+
+  <!-- 设置对话框 -->
+  <SettingsDialog
+    v-model:visible="showSettingsDialog"
+  />
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useMessage } from 'naive-ui'
+import { useI18n } from 'vue-i18n'
 import {
   Add20Regular,
   Settings16Regular,
@@ -53,6 +59,7 @@ import MainLayout from '../components/MainLayout.vue'
 import ConnectionManager from '../components/ConnectionManager.vue'
 import KeyValueEditor from '../components/KeyValueEditor.vue'
 import ConnectionDialog from '../components/ConnectionDialog.vue'
+import SettingsDialog from '../components/SettingsDialog.vue'
 
 // API 导入
 import connectionApi from '../api/connection'
@@ -62,6 +69,7 @@ import redisApi from '../api/redis'
 import type { Connection } from '../types/connection'
 
 // 响应式状态
+const { t } = useI18n()
 const message = useMessage()
 const connections = reactive<Connection[]>([])
 const selectedKeyData = ref<any>(null)
@@ -75,39 +83,40 @@ const dialogLoading = ref(false)
 
 // 对话框状态
 const showConnectionDialog = ref(false)
+const showSettingsDialog = ref(false)
 const dialogMode = ref<'create' | 'edit'>('create')
 
 // 其他状态
-const loadingText = ref('加载中...')
+const loadingText = ref(t('common.loading'))
 
 // 计算属性
 const headerButtons = computed(() => [
   {
     key: 'new-connection',
-    label: '新建连接',
+    label: t('connection.newConnection'),
     icon: Add20Regular,
     type: 'info' as const,
     onClick: handleShowCreateDialog,
     disabled: dialogLoading.value,
-    tooltip: '创建新的Redis连接',
+    tooltip: t('connection.createNewConnection'),
   },
   {
     key: 'settings',
-    label: '设置',
+    label: t('common.settings'),
     icon: Settings16Regular,
     type: 'primary' as const,
     onClick: handleShowSettings,
     disabled: globalLoading.value,
-    tooltip: '应用设置',
+    tooltip: t('settings.title'),
   },
   {
     key: 'about',
-    label: '关于',
+    label: t('common.about'),
     icon: ContentView20Regular,
     type: 'primary' as const,
     onClick: handleShowAbout,
     disabled: globalLoading.value,
-    tooltip: '关于Redis Manager',
+    tooltip: t('about.title'),
   },
 ])
 
@@ -119,8 +128,8 @@ const fetchConnections = async () => {
     const result = await connectionApi.getConnections()
     connections.splice(0, connections.length, ...result)
   } catch (error) {
-    message.error('获取连接列表失败')
-    console.error('获取连接失败:', error)
+    message.error(t('errors.loadError'))
+    console.error('Failed to fetch connections:', error)
   } finally {
     connectionsLoading.value = false
   }
@@ -146,7 +155,7 @@ const handleDeleteConnection = async (id: number) => {
   if (!id) return
 
   globalLoading.value = true
-  loadingText.value = '删除连接中...'
+  loadingText.value = t('connection.deletingConnection')
 
   try {
     await connectionApi.deleteConnection(id)
@@ -157,10 +166,10 @@ const handleDeleteConnection = async (id: number) => {
       selectedKeyData.value = null
     }
     
-    message.success('连接删除成功')
+    message.success(t('connection.connectionDeleted'))
   } catch (error) {
-    message.error('删除连接失败')
-    console.error('删除连接失败:', error)
+    message.error(t('connection.deleteFailed'))
+    console.error('Failed to delete connection:', error)
   } finally {
     globalLoading.value = false
   }
@@ -168,23 +177,23 @@ const handleDeleteConnection = async (id: number) => {
 
 const handleConnectionSubmit = async (connection: Connection) => {
   dialogLoading.value = true
-  loadingText.value = dialogMode.value === 'create' ? '创建连接中...' : '更新连接中...'
+  loadingText.value = dialogMode.value === 'create' ? t('connection.creatingConnection') : t('connection.updatingConnection')
 
   try {
     if (dialogMode.value === 'create') {
       await connectionApi.createConnection(connection)
-      message.success(`连接 "${connection.connectionName || connection.host}" 创建成功`)
+      message.success(t('connection.createSuccess', { name: connection.connectionName || connection.host }))
     } else {
       await connectionApi.updateConnection(connection)
-      message.success(`连接 "${connection.connectionName || connection.host}" 更新成功`)
+      message.success(t('connection.updateSuccess', { name: connection.connectionName || connection.host }))
     }
     
     showConnectionDialog.value = false
     await fetchConnections()
   } catch (error) {
-    const action = dialogMode.value === 'create' ? '创建' : '更新'
-    message.error(`${action}连接失败`)
-    console.error(`${action}连接失败:`, error)
+    const action = dialogMode.value === 'create' ? t('common.create') : t('common.update')
+    message.error(t('connection.operationFailed', { action }))
+    console.error(`Failed to ${dialogMode.value} connection:`, error)
   } finally {
     dialogLoading.value = false
   }
@@ -198,7 +207,7 @@ const handleSelectKey = async (data: {
   key: string
 }) => {
   keyDataLoading.value = true
-  loadingText.value = '加载键数据中...'
+  loadingText.value = t('redis.loadingKeyData')
 
   try {
     // 首先获取键的类型
@@ -223,10 +232,10 @@ const handleSelectKey = async (data: {
       database: data.db
     }
 
-    message.success('键值获取成功')
+    message.success(t('redis.keyDataLoaded'))
   } catch (error) {
-    message.error('获取键值失败')
-    console.error('获取键值失败:', error)
+    message.error(t('redis.loadKeyDataFailed'))
+    console.error('Failed to load key data:', error)
   } finally {
     keyDataLoading.value = false
     loadingText.value = ''
@@ -237,17 +246,17 @@ const handleSaveKey = async (key: string, value: string) => {
   if (!selectedKeyData.value) return
 
   keyDataLoading.value = true
-  loadingText.value = '保存键值中...'
+  loadingText.value = t('redis.savingKeyValue')
 
   try {
     await redisApi.setValue(selectedKeyData.value.connectionId, selectedKeyData.value.database, key, value)
     
     // 更新本地数据
     selectedKeyData.value.value = value
-    message.success(`键 "${key}" 保存成功`)
+    message.success(t('redis.keySaveSuccess', { key }))
   } catch (error) {
-    message.error('保存键值失败')
-    console.error('保存键值失败:', error)
+    message.error(t('redis.saveKeyFailed'))
+    console.error('Failed to save key value:', error)
   } finally {
     keyDataLoading.value = false
   }
@@ -257,16 +266,16 @@ const handleDeleteKey = async (key: string) => {
   if (!selectedKeyData.value) return
 
   keyDataLoading.value = true
-  loadingText.value = '删除键中...'
+  loadingText.value = t('redis.deletingKey')
 
   try {
     await redisApi.deleteKey(selectedKeyData.value.connectionId, selectedKeyData.value.database, key)
     
     selectedKeyData.value = null
-    message.success(`键 "${key}" 删除成功`)
+    message.success(t('redis.keyDeleteSuccess', { key }))
   } catch (error) {
-    message.error('删除键失败')
-    console.error('删除键失败:', error)
+    message.error(t('redis.deleteKeyFailed'))
+    console.error('Failed to delete key:', error)
   } finally {
     keyDataLoading.value = false
   }
@@ -282,11 +291,11 @@ const handleRefreshKey = async () => {
 // ==================== 其他操作 ====================
 
 const handleShowSettings = () => {
-  message.info('设置功能开发中...')
+  showSettingsDialog.value = true
 }
 
 const handleShowAbout = () => {
-  message.info('关于功能开发中...')
+  message.info(t('about.developingFeature'))
 }
 
 // ==================== 生命周期 ====================

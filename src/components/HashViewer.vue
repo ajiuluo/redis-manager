@@ -5,20 +5,20 @@
         <div class="hash-info">
           <n-tag type="info" size="small">Hash</n-tag>
           <span class="key-name">{{ keyName }}</span>
-          <n-tag size="small">{{ totalCount }} 个字段</n-tag>
+          <n-tag size="small">{{ totalCount }} {{ $t('redis.hash.fieldCount') }}</n-tag>
         </div>
         <div class="hash-actions">
           <n-button size="small" type="primary" @click="handleAddField">
             <template #icon>
               <n-icon><Add16Regular /></n-icon>
             </template>
-            添加字段
+            {{ $t('redis.hash.addField') }}
           </n-button>
           <n-button size="small" @click="refreshData">
             <template #icon>
               <n-icon><ArrowSync16Regular /></n-icon>
             </template>
-            刷新
+            {{ $t('common.refresh') }}
           </n-button>
         </div>
       </n-space>
@@ -26,7 +26,7 @@
 
     <div class="hash-content">
       <n-spin :show="loading">
-        <n-empty v-if="!fields.length && !loading" description="Hash为空" />
+        <n-empty v-if="!fields.length && !loading" :description="$t('redis.hash.emptyHash')" />
         <n-data-table
           v-else
           :columns="columns"
@@ -41,7 +41,7 @@
     </div>
 
     <!-- 添加字段对话框 -->
-    <n-modal v-model:show="showAddDialog" preset="dialog" title="添加Hash字段">
+    <n-modal v-model:show="showAddDialog" preset="dialog" :title="$t('redis.hash.addField')">
       <template #default>
         <n-form
           ref="addFormRef"
@@ -50,10 +50,10 @@
           label-placement="left"
           label-width="80px"
         >
-          <n-form-item label="字段名" path="field">
+          <n-form-item :label="$t('redis.hash.field')" path="field">
             <n-input
               v-model:value="addForm.field"
-              placeholder="请输入字段名"
+              :placeholder="$t('redis.hash.enterFieldName')"
             />
           </n-form-item>
           <n-form-item label="字段值" path="value">
@@ -61,23 +61,23 @@
               v-model:value="addForm.value"
               type="textarea"
               :rows="3"
-              placeholder="请输入字段值"
+              :placeholder="$t('redis.hash.enterFieldValue')"
             />
           </n-form-item>
         </n-form>
       </template>
       <template #action>
         <n-space>
-          <n-button @click="showAddDialog = false">取消</n-button>
+          <n-button @click="showAddDialog = false">{{ $t('common.cancel') }}</n-button>
           <n-button type="primary" @click="handleConfirmAdd" :loading="adding">
-            确定
+            {{ $t('common.confirm') }}
           </n-button>
         </n-space>
       </template>
     </n-modal>
 
     <!-- 编辑字段对话框 -->
-    <n-modal v-model:show="showEditDialog" preset="dialog" title="编辑Hash字段">
+    <n-modal v-model:show="showEditDialog" preset="dialog" :title="$t('redis.hash.editField')">
       <template #default>
         <n-form
           ref="editFormRef"
@@ -86,7 +86,7 @@
           label-placement="left"
           label-width="80px"
         >
-          <n-form-item label="字段名">
+          <n-form-item :label="$t('redis.hash.field')">
             <n-input :value="editForm.field" readonly />
           </n-form-item>
           <n-form-item label="字段值" path="value">
@@ -94,16 +94,16 @@
               v-model:value="editForm.value"
               type="textarea"
               :rows="3"
-              placeholder="请输入字段值"
+              :placeholder="$t('redis.hash.enterFieldValue')"
             />
           </n-form-item>
         </n-form>
       </template>
       <template #action>
         <n-space>
-          <n-button @click="showEditDialog = false">取消</n-button>
+          <n-button @click="showEditDialog = false">{{ $t('common.cancel') }}</n-button>
           <n-button type="primary" @click="handleConfirmEdit" :loading="editing">
-            确定
+            {{ $t('common.confirm') }}
           </n-button>
         </n-space>
       </template>
@@ -114,6 +114,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, watch, h } from 'vue'
 import { useMessage, useDialog, type FormInst, type DataTableColumns } from 'naive-ui'
+import { useI18n } from 'vue-i18n'
 import {
   Add16Regular,
   ArrowSync16Regular,
@@ -130,6 +131,7 @@ interface Props {
 
 const props = defineProps<Props>()
 
+const { t } = useI18n()
 const message = useMessage()
 const dialog = useDialog()
 
@@ -158,26 +160,26 @@ const editForm = reactive({
 })
 
 // 表单验证规则
-const addFormRules = {
+const addFormRules = computed(() => ({
   field: {
     required: true,
-    message: '请输入字段名',
+    message: t('redis.hash.fieldRequired'),
     trigger: 'blur'
   },
   value: {
     required: true,
-    message: '请输入字段值',
+    message: t('redis.hash.valueRequired'),
     trigger: 'blur'
   }
-}
+}))
 
-const editFormRules = {
+const editFormRules = computed(() => ({
   value: {
     required: true,
-    message: '请输入字段值',
+    message: t('redis.hash.valueRequired'),
     trigger: 'blur'
   }
-}
+}))
 
 interface HashField {
   field: string
@@ -187,7 +189,7 @@ interface HashField {
 // 表格列定义
 const columns = computed<DataTableColumns<HashField>>(() => [
   {
-    title: '字段名',
+    title: t('redis.hash.field'),
     key: 'field',
     width: 200,
     ellipsis: {
@@ -195,14 +197,14 @@ const columns = computed<DataTableColumns<HashField>>(() => [
     }
   },
   {
-    title: '字段值',
+    title: t('redis.hash.value'),
     key: 'value',
     ellipsis: {
       tooltip: true
     }
   },
   {
-    title: '操作',
+    title: t('common.actions'),
     key: 'actions',
     width: 120,
     render: (row: HashField) => {
@@ -254,8 +256,8 @@ const loadData = async () => {
       totalCount.value = 0
     }
   } catch (error) {
-    message.error('加载Hash数据失败')
-    console.error('加载Hash数据失败:', error)
+    message.error(t('errors.loadError'))
+    console.error('Failed to load Hash data:', error)
   } finally {
     loading.value = false
   }
@@ -279,15 +281,15 @@ const handleConfirmAdd = async () => {
     adding.value = true
     
     await redisApi.hset(props.connectionId, props.database, props.keyName, addForm.field, addForm.value)
-    message.success('添加字段成功')
+    message.success(t('redis.hash.addFieldSuccess'))
     showAddDialog.value = false
     await loadData()
   } catch (error) {
     if (error && typeof error === 'object' && 'message' in error) {
       return
     }
-    message.error('添加字段失败')
-    console.error('添加字段失败:', error)
+    message.error(t('redis.hash.addFieldFailed'))
+    console.error('Failed to add field:', error)
   } finally {
     adding.value = false
   }
@@ -307,15 +309,15 @@ const handleConfirmEdit = async () => {
     editing.value = true
     
     await redisApi.hset(props.connectionId, props.database, props.keyName, editForm.field, editForm.value)
-    message.success('更新字段成功')
+    message.success(t('redis.hash.updateFieldSuccess'))
     showEditDialog.value = false
     await loadData()
   } catch (error) {
     if (error && typeof error === 'object' && 'message' in error) {
       return
     }
-    message.error('更新字段失败')
-    console.error('更新字段失败:', error)
+    message.error(t('redis.hash.updateFieldFailed'))
+    console.error('Failed to update field:', error)
   } finally {
     editing.value = false
   }
@@ -323,18 +325,18 @@ const handleConfirmEdit = async () => {
 
 const handleDeleteField = (field: string) => {
   dialog.warning({
-    title: '确认删除',
-    content: `确定要删除字段 "${field}" 吗？`,
-    positiveText: '删除',
-    negativeText: '取消',
+    title: t('common.confirmDelete'),
+    content: t('redis.hash.confirmDeleteField', { field }),
+    positiveText: t('common.delete'),
+    negativeText: t('common.cancel'),
     onPositiveClick: async () => {
       try {
         await redisApi.hdel(props.connectionId, props.database, props.keyName, field)
-        message.success('删除字段成功')
+        message.success(t('redis.hash.deleteFieldSuccess'))
         await loadData()
       } catch (error) {
-        message.error('删除字段失败')
-        console.error('删除字段失败:', error)
+        message.error(t('redis.hash.deleteFieldFailed'))
+        console.error('Failed to delete field:', error)
       }
     }
   })

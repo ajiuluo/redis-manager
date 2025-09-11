@@ -37,6 +37,12 @@ import {
   NTabPane,
   NSwitch,
   NText,
+  NMenu,
+  NScrollbar,
+  NRadioGroup,
+  NRadioButton,
+  NColorPicker,
+  NSlider,
 } from "naive-ui";
 
 export const naive = create({
@@ -77,6 +83,12 @@ export const naive = create({
     NTabPane,
     NSwitch,
     NText,
+    NMenu,
+    NScrollbar,
+    NRadioGroup,
+    NRadioButton,
+    NColorPicker,
+    NSlider,
     // 更多需要用的组件可以在这里加
   ],
 });

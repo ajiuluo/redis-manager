@@ -6,7 +6,7 @@
         <n-select
           v-model:value="selectedDatabase"
           :options="databaseOptions"
-          placeholder="选择数据库"
+          :placeholder="$t('connection.database')"
           style="width: 150px"
           @update:value="handleDatabaseChange"
           :disabled="!isConnected"
@@ -17,7 +17,7 @@
           @click="handleAddKey"
           :disabled="!isConnected || selectedDatabase === null"
         >
-          新增键值
+          {{ $t('redis.addKey') }}
         </n-button>
       </n-space>
     </div>
@@ -26,7 +26,7 @@
     <div class="search-container">
       <n-input
         v-model:value="searchPattern"
-        placeholder="搜索键（支持通配符）"
+        :placeholder="$t('redis.searchKeys')"
         @update:value="handleSearch"
         :disabled="!isConnected"
       >
@@ -52,7 +52,7 @@
     <div class="keys-container">
       <n-empty
         v-if="!keys.length && !keysLoading"
-        description="暂无键"
+        :description="$t('redis.noKeys')"
         size="small"
       />
       <n-spin v-else-if="keysLoading" size="small">
@@ -76,6 +76,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, reactive } from 'vue'
 import { useMessage } from 'naive-ui'
+import { useI18n } from 'vue-i18n'
 import {
   Search16Regular,
   ArrowSync16Regular
@@ -97,6 +98,7 @@ const emit = defineEmits<{
   'connection-status': [data: { id: number; connected: boolean; connecting: boolean }]
 }>()
 
+const { t } = useI18n()
 const message = useMessage()
 
 // 状态管理
@@ -175,7 +177,7 @@ const loadKeys = async () => {
     const flatKeys = extractKeys(apiTreeData)
     keys.splice(0, keys.length, ...flatKeys)
   } catch (error) {
-    message.error('加载键列表失败')
+    message.error(t('errors.loadError'))
     console.error('加载键失败:', error)
     treeData.value = []
   } finally {
@@ -229,12 +231,12 @@ const autoConnect = async () => {
     // 测试连接
     await redisApi.testConnection(props.connection.id)
     isConnected.value = true
-    message.success('自动连接成功')
+    message.success(t('connection.connectionSuccess'))
     await loadKeys()
     await loadAllDbKeysCount()
   } catch (error) {
     console.error('连接失败:', error)
-    message.error('自动连接失败')
+    message.error(t('connection.connectionFailed'))
   } finally {
     connecting.value = false
   }
@@ -270,7 +272,7 @@ const handleSearch = () => {
 }
 
 const handleAddKey = () => {
-  message.info('新增键值功能开发中...')
+  message.info(t('redis.addKeyFeatureDeveloping'))
 }
 
 const refreshKeys = async () => {

@@ -69,6 +69,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import type { Component } from 'vue'
 
 export interface HeaderButton {
@@ -90,7 +91,7 @@ interface Props {
 withDefaults(defineProps<Props>(), {
   headerButtons: () => [],
   globalLoading: false,
-  loadingText: '加载中...'
+  loadingText: () => useI18n().t('common.loading')
 })
 </script>
 

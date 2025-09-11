@@ -3,14 +3,14 @@
     <!-- 空状态 -->
     <n-empty
       v-if="!keyData"
-      description="请选择一个键来查看和编辑其值"
+      :description="$t('redis.editor.selectKeyToEdit')"
       size="large"
     >
       <template #icon>
         <n-icon size="64"><DocumentText24Regular /></n-icon>
       </template>
       <template #extra>
-        <n-text depth="3">在左侧连接列表中点击任一键即可开始编辑</n-text>
+        <n-text depth="3">{{ $t('redis.editor.selectKeyFromList') }}</n-text>
       </template>
     </n-empty>
 
@@ -51,7 +51,7 @@
               <template #icon>
                 <n-icon><ArrowSync16Regular /></n-icon>
               </template>
-              刷新
+              {{ $t('common.refresh') }}
             </n-button>
             <n-button
               size="small"
@@ -62,7 +62,7 @@
               <template #icon>
                 <n-icon><Delete16Regular /></n-icon>
               </template>
-              删除
+              {{ $t('common.delete') }}
             </n-button>
           </n-space>
         </div>
@@ -71,7 +71,7 @@
       <!-- 值类型选择 -->
       <div class="value-type-selector">
         <n-space align="center">
-          <n-text strong>值类型：</n-text>
+          <n-text strong>{{ $t('redis.type') }}：</n-text>
           <n-select
             v-model:value="valueType"
             :options="valueTypeOptions"
@@ -79,7 +79,7 @@
             size="small"
             @update:value="handleValueTypeChange"
           />
-          <n-text depth="3">检测到的类型：{{ detectedType }}</n-text>
+          <n-text depth="3">{{ $t('redis.editor.detectedType') }}：{{ detectedType }}</n-text>
         </n-space>
       </div>
 
@@ -104,7 +104,7 @@
             v-model:value="editableValue"
             type="textarea"
             :rows="20"
-            placeholder="输入文本内容"
+            :placeholder="$t('redis.editor.enterTextContent')"
             @input="handleValueChange"
             class="text-editor"
           />
@@ -114,12 +114,12 @@
         <template v-else-if="valueType === 'binary'">
           <div class="binary-editor">
             <n-tabs v-model:value="binaryViewMode" type="segment" size="small">
-              <n-tab-pane name="hex" tab="十六进制">
+              <n-tab-pane name="hex" :tab="$t('redis.editor.hexadecimal')">
                 <n-input
                   v-model:value="hexValue"
                   type="textarea"
                   :rows="15"
-                  placeholder="十六进制内容"
+                  :placeholder="$t('redis.editor.hexContent')"
                   @input="handleHexChange"
                   class="hex-editor"
                 />
@@ -129,7 +129,7 @@
                   v-model:value="base64Value"
                   type="textarea"
                   :rows="15"
-                  placeholder="Base64内容"
+                  :placeholder="$t('redis.editor.base64Content')"
                   @input="handleBase64Change"
                   class="base64-editor"
                 />
@@ -183,9 +183,9 @@
         <n-space justify="space-between">
           <div class="value-stats">
             <n-text depth="3">
-              大小: {{ valueSize }} | 
-              行数: {{ lineCount }} |
-              已修改: {{ isModified ? '是' : '否' }}
+              {{ $t('redis.size') }}: {{ valueSize }} | 
+              {{ $t('redis.editor.lineCount') }}: {{ lineCount }} |
+              {{ $t('redis.editor.modified') }}: {{ isModified ? $t('common.yes') : $t('common.no') }}
             </n-text>
           </div>
           <n-space size="small">
@@ -193,7 +193,7 @@
               @click="resetValue"
               :disabled="!isModified || loading"
             >
-              重置
+              {{ $t('redis.editor.reset') }}
             </n-button>
             <n-button
               type="primary"
@@ -201,7 +201,7 @@
               :disabled="!isModified || loading"
               :loading="loading"
             >
-              保存
+              {{ $t('common.save') }}
             </n-button>
           </n-space>
         </n-space>
@@ -213,6 +213,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
 import { useMessage, useDialog } from 'naive-ui'
+import { useI18n } from 'vue-i18n'
 import {
   DocumentText24Regular,
   ArrowSync16Regular,
@@ -248,6 +249,7 @@ const emit = defineEmits<{
   refresh: []
 }>()
 
+const { t } = useI18n()
 const message = useMessage()
 const dialog = useDialog()
 
@@ -260,44 +262,44 @@ const hexValue = ref('')
 const base64Value = ref('')
 
 // 计算属性
-const valueTypeOptions = [
-  { label: 'JSON', value: 'json' },
-  { label: '文本', value: 'text' },
-  { label: '二进制', value: 'binary' },
-  { label: 'ZSet', value: 'zset' },
-  { label: 'List', value: 'list' },
-  { label: 'Set', value: 'set' },
-  { label: 'Hash', value: 'hash' }
-]
+const valueTypeOptions = computed(() => [
+  { label: t('redis.types.json'), value: 'json' },
+  { label: t('redis.editor.textEditor'), value: 'text' },
+  { label: t('redis.editor.hexEditor'), value: 'binary' },
+  { label: t('redis.types.zset'), value: 'zset' },
+  { label: t('redis.types.list'), value: 'list' },
+  { label: t('redis.types.set'), value: 'set' },
+  { label: t('redis.types.hash'), value: 'hash' }
+])
 
 const detectedType = computed(() => {
-  if (!props.keyData?.value) return '未知'
+  if (!props.keyData?.value) return t('redis.editor.unknown')
   
   // 根据后端返回的类型直接判断
   const keyType = props.keyData.type?.toLowerCase()
   switch (keyType) {
     case 'zset':
-      return 'ZSet'
+      return t('redis.types.zset')
     case 'set':
-      return 'Set'
+      return t('redis.types.set')
     case 'list':
-      return 'List'
+      return t('redis.types.list')
     case 'hash':
-      return 'Hash'
+      return t('redis.types.hash')
     case 'string':
       // 对于string类型，进一步判断内容格式
       try {
         JSON.parse(props.keyData.value)
-        return 'JSON'
+        return t('redis.types.json')
       } catch {
         const value = props.keyData.value
         if (/^[0-9a-fA-F\s]+$/.test(value) || /^[A-Za-z0-9+/=]+$/.test(value)) {
-          return '二进制'
+          return t('redis.editor.binary')
         }
-        return '文本'
+        return t('redis.types.string')
       }
     default:
-      return keyType || '未知'
+      return keyType || t('redis.editor.unknown')
   }
 })
 
@@ -360,14 +362,14 @@ const initializeValue = () => {
     case 'string':
     default:
       // 对于string类型或未知类型，根据内容进一步判断
-      if (detectedType.value === 'JSON') {
+      if (detectedType.value === t('redis.types.json')) {
         valueType.value = 'json'
         try {
           editableValue.value = JSON.stringify(JSON.parse(value), null, 2)
         } catch {
           editableValue.value = value
         }
-      } else if (detectedType.value === '二进制') {
+      } else if (detectedType.value === t('redis.editor.binary')) {
         valueType.value = 'binary'
         editableValue.value = value
         updateBinaryViews(value)
@@ -390,7 +392,7 @@ const handleValueTypeChange = () => {
         editableValue.value = JSON.stringify(JSON.parse(rawValue), null, 2)
       } catch {
         editableValue.value = rawValue
-        message.warning('无法解析为JSON格式，已切换为原始内容')
+        message.warning(t('redis.editor.jsonParseWarning'))
       }
       break
     case 'text':
@@ -431,7 +433,7 @@ const handleHexChange = () => {
     // 十六进制转换逻辑
     editableValue.value = hexValue.value
   } catch (error) {
-    message.error('十六进制格式错误')
+    message.error(t('redis.editor.hexFormatError'))
   }
 }
 
@@ -441,7 +443,7 @@ const handleBase64Change = () => {
     editableValue.value = atob(base64Value.value)
     hexValue.value = editableValue.value
   } catch (error) {
-    message.error('Base64格式错误')
+    message.error(t('redis.editor.base64FormatError'))
   }
 }
 
@@ -462,7 +464,7 @@ const saveValue = async () => {
     try {
       JSON.parse(valueToSave)
     } catch (error) {
-      message.error('JSON格式错误，请检查语法')
+      message.error(t('redis.editor.jsonInvalid'))
       return
     }
   }
@@ -474,10 +476,10 @@ const handleDelete = () => {
   if (!props.keyData) return
 
   dialog.warning({
-    title: '确认删除',
-    content: `确定要删除键 "${props.keyData.key}" 吗？此操作不可撤销。`,
-    positiveText: '删除',
-    negativeText: '取消',
+    title: t('redis.confirmDeleteKey'),
+    content: t('redis.confirmDeleteKeyMessage', { key: props.keyData.key }),
+    positiveText: t('common.delete'),
+    negativeText: t('common.cancel'),
     onPositiveClick: () => {
       emit('delete', props.keyData!.key)
     }

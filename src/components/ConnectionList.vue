@@ -52,11 +52,11 @@
               style="width: 150px"
             ></n-select>
             <n-button type="info" style="width: 150px; color: #fff"
-              >新增键值</n-button
+              >{{ $t('redis.addKey') }}</n-button
             >
           </div>
           <div class="select-container">
-            <n-input placeholder="请输入" v-model:value="pattern">
+            <n-input :placeholder="$t('redis.searchKeys')" v-model:value="pattern">
               <template #suffix>
                 <n-icon>
                   <Search16Regular />
@@ -84,7 +84,7 @@
 
       <n-modal
         v-model:show="showEditModal"
-        title="修改连接"
+        :title="$t('connection.editConnection')"
         preset="card"
         style="width: 500px"
       >
@@ -99,6 +99,7 @@
 
 <script setup lang="ts">
 import { reactive, ref, h, nextTick } from "vue";
+import { useI18n } from "vue-i18n";
 import { Connection } from "../types/connection";
 import {
   Delete16Regular,
@@ -127,6 +128,7 @@ interface Props {
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 
+const { t } = useI18n();
 const message = useMessage();
 const dialog = useDialog();
 
@@ -166,7 +168,7 @@ const handleExpandedChange = async (names: (string | number)[]) => {
 // 加载连接数据
 const loadConnectionData = async (connection: Connection) => {
   if (!connection.id) {
-    message.error("连接信息不存在");
+    message.error(t('errors.connectionFailed'));
     return;
   }
 
@@ -180,8 +182,8 @@ const loadConnectionData = async (connection: Connection) => {
     const keys = await redisApi.keysTree(connection.id, selectedKey as number);
     connectionKeysMap[connection.id] = keys as any;
   } catch (error) {
-    console.error("获取键列表失败:", error);
-    message.error("获取键列表失败");
+    console.error("Failed to get key list:", error);
+    message.error(t('errors.loadError'));
   } finally {
     if (loadingBar.value) loadingBar.value.finish(); // 完成顶部加载条
   }
@@ -201,8 +203,8 @@ const initializeDbOptions = async (id: number) => {
       selectedKeyMap[id] = dbOptions.value[0].value;
     }
   } catch (error) {
-    console.error("获取数据库选项失败:", error);
-    message.error("获取数据库选项失败");
+    console.error("Failed to get database options:", error);
+    message.error(t('errors.loadError'));
   }
 };
 
@@ -221,10 +223,10 @@ const handleEditConnection = (connection: Connection) => {
   
   if (isExpanded) {
     dialog.warning({
-      title: "关闭连接",
-      content: `确认关闭连接 ${connectionTitle(connection)} 吗？`,
-      positiveText: "确认",
-      negativeText: "取消",
+      title: t('connection.confirmClose'),
+      content: t('connection.confirmCloseMessage', { connection: connectionTitle(connection) }),
+      positiveText: t('common.confirm'),
+      negativeText: t('common.cancel'),
       async onPositiveClick() {
         expandedNames.value = []; // 关闭所有展开的面板
         await nextTick(); // 等待折叠面板收起
@@ -233,7 +235,7 @@ const handleEditConnection = (connection: Connection) => {
         showEditModal.value = true;
       },
       onNegativeClick() {
-        message.info("已取消关闭操作");
+        message.info(t('common.cancelOperation'));
       },
     });
   } else {
@@ -249,15 +251,15 @@ const handleUpdateSubmit = (connection: Connection) => {
 
 const handleDeleteConnection = (connection: Connection) => {
   dialog.warning({
-    title: "确认删除",
-    content: `确认删除连接 ${connectionTitle(connection)} 吗？`,
-    positiveText: "确认",
-    negativeText: "取消",
+    title: t('connection.confirmDelete'),
+    content: t('connection.confirmDeleteMessage', { connection: connectionTitle(connection) }),
+    positiveText: t('common.confirm'),
+    negativeText: t('common.cancel'),
     async onPositiveClick() {
       emit("delete", connection.id);
     },
     onNegativeClick() {
-      message.info("已取消删除操作");
+      message.info(t('common.cancelOperation'));
     },
   });
 };

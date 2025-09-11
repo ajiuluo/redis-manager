@@ -25,23 +25,23 @@
       label-width="100px"
       require-mark-placement="right-hanging"
     >
-      <n-form-item label="连接名称" path="connectionName">
+      <n-form-item :label="$t('connection.connectionName')" path="connectionName">
         <n-input
           v-model:value="formData.connectionName"
-          placeholder="为此连接起一个名字（可选）"
+          :placeholder="$t('help.connectionNameTip')"
           clearable
         />
       </n-form-item>
 
-      <n-form-item label="主机地址" path="host" required>
+      <n-form-item :label="$t('connection.host')" path="host" required>
         <n-input
           v-model:value="formData.host"
-          placeholder="localhost 或 IP 地址"
+          :placeholder="$t('help.hostTip')"
           clearable
         />
       </n-form-item>
 
-      <n-form-item label="端口" path="port" required>
+      <n-form-item :label="$t('connection.port')" path="port" required>
         <n-input-number
           v-model:value="formData.port"
           :min="1"
@@ -51,36 +51,36 @@
         />
       </n-form-item>
 
-      <n-form-item label="用户名" path="username">
+      <n-form-item :label="$t('connection.username')" path="username">
         <n-input
           v-model:value="formData.username"
-          placeholder="用户名（可选）"
+          :placeholder="$t('connection.username') + '（可选）'"
           clearable
         />
       </n-form-item>
 
-      <n-form-item label="密码" path="password">
+      <n-form-item :label="$t('connection.password')" path="password">
         <n-input
           v-model:value="formData.password"
           type="password"
-          placeholder="密码（可选）"
+          :placeholder="$t('connection.password') + '（可选）'"
           show-password-on="mousedown"
           clearable
         />
       </n-form-item>
 
-      <n-form-item label="键分隔符" path="separator">
+      <n-form-item :label="$t('connection.separator')" path="separator">
         <n-input
           v-model:value="formData.separator"
-          placeholder="用于键层级分隔的字符，默认为 :"
+          :placeholder="$t('help.separatorTip')"
           clearable
         />
       </n-form-item>
 
       <!-- 高级设置 -->
       <n-collapse>
-        <n-collapse-item title="高级设置" name="advanced">
-          <n-form-item label="连接超时">
+        <n-collapse-item :title="$t('connection.advancedSettings')" name="advanced">
+          <n-form-item :label="$t('connection.timeout')">
             <n-input-number
               v-model:value="formData.timeout"
               :min="1000"
@@ -92,7 +92,7 @@
             </n-input-number>
           </n-form-item>
 
-          <n-form-item label="SSL/TLS">
+          <n-form-item :label="$t('connection.ssl')">
             <n-switch v-model:value="formData.ssl" />
           </n-form-item>
 
@@ -106,7 +106,7 @@
     <template #action>
       <n-space justify="end">
         <n-button @click="handleCancel" :disabled="loading">
-          取消
+          {{ $t('common.cancel') }}
         </n-button>
         <n-button
           type="info"
@@ -117,7 +117,7 @@
           <template #icon>
             <n-icon><PlugConnected20Regular /></n-icon>
           </template>
-          测试连接
+          {{ $t('connection.testConnection') }}
         </n-button>
         <n-button
           type="primary"
@@ -138,6 +138,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, reactive, nextTick } from 'vue'
 import { useMessage } from 'naive-ui'
+import { useI18n } from 'vue-i18n'
 import type { FormInst, FormRules } from 'naive-ui'
 import {
   Database20Regular,
@@ -164,6 +165,7 @@ const emit = defineEmits<{
   submit: [connection: Connection]
 }>()
 
+const { t } = useI18n()
 const message = useMessage()
 const formRef = ref<FormInst | null>(null)
 const testing = ref(false)
@@ -175,11 +177,11 @@ const visible = computed({
 })
 
 const title = computed(() => 
-  props.mode === 'create' ? '新建连接' : '编辑连接'
+  props.mode === 'create' ? t('connection.newConnection') : t('connection.editConnection')
 )
 
 const submitText = computed(() => 
-  props.mode === 'create' ? '创建' : '保存'
+  props.mode === 'create' ? t('common.create') : t('common.save')
 )
 
 // 表单数据
@@ -198,16 +200,16 @@ const defaultFormData = (): Connection => ({
 const formData = reactive<Connection>(defaultFormData())
 
 // 表单验证规则
-const rules: FormRules = {
+const rules = computed<FormRules>(() => ({
   host: [
     {
       required: true,
-      message: '请输入主机地址',
+      message: t('connection.hostRequired'),
       trigger: ['input', 'blur']
     },
     {
       pattern: /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$|^[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*$/,
-      message: '请输入有效的IP地址或域名',
+      message: t('connection.hostInvalid'),
       trigger: ['blur']
     }
   ],
@@ -215,25 +217,25 @@ const rules: FormRules = {
     {
       required: true,
       type: 'number',
-      message: '请输入端口号',
+      message: t('connection.portRequired'),
       trigger: ['input', 'blur']
     },
     {
       type: 'number',
       min: 1,
       max: 65535,
-      message: '端口号必须在1-65535之间',
+      message: t('connection.portRangeInvalid'),
       trigger: ['input', 'blur']
     }
   ],
   separator: [
     {
       max: 5,
-      message: '分隔符长度不能超过5个字符',
+      message: t('connection.separatorTooLong'),
       trigger: ['input', 'blur']
     }
   ]
-}
+}))
 
 // 方法
 const resetForm = () => {
@@ -261,7 +263,7 @@ const handleTest = async () => {
   try {
     await formRef.value.validate((errors) => {
       if (errors) {
-        message.error('请检查表单输入')
+        message.error(t('errors.invalidInput'))
         return
       }
     })
@@ -270,16 +272,16 @@ const handleTest = async () => {
     
     try {
       await connectionApi.testConnection(formData)
-      message.success('连接测试成功！')
+      message.success(t('connection.connectionSuccess'))
     } catch (error) {
-      message.error('连接测试失败，请检查配置')
+      message.error(t('connection.connectionFailed'))
       throw error
     } finally {
       testing.value = false
     }
   } catch (error) {
-    message.error('连接测试失败，请检查配置')
-    console.error('连接测试失败:', error)
+    message.error(t('connection.connectionFailed'))
+    console.error('Connection test failed:', error)
   } finally {
     testing.value = false
   }
@@ -291,7 +293,7 @@ const handleSubmit = async () => {
   try {
     await formRef.value.validate((errors) => {
       if (errors) {
-        message.error('请检查表单输入')
+        message.error(t('errors.invalidInput'))
         return
       }
     })
@@ -308,8 +310,8 @@ const handleSubmit = async () => {
 
     emit('submit', submitData)
   } catch (error) {
-    message.error('表单验证失败')
-    console.error('提交失败:', error)
+    message.error(t('errors.invalidInput'))
+    console.error('Submit failed:', error)
   }
 }
 

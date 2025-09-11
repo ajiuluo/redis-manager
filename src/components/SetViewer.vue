@@ -5,28 +5,28 @@
         <div class="set-info">
           <n-tag type="info" size="small">Set</n-tag>
           <span class="key-name">{{ keyName }}</span>
-          <n-tag size="small">{{ totalCount }} 个成员</n-tag>
+          <n-tag size="small">{{ totalCount }} {{ $t('redis.set.memberCount') }}</n-tag>
         </div>
         <div class="set-actions">
           <n-button size="small" type="primary" @click="handleAddMember">
             <template #icon>
               <n-icon><Add16Regular /></n-icon>
             </template>
-            添加成员
+            {{ $t('redis.set.addMember') }}
           </n-button>
-          <n-button size="small" @click="refreshData">
+          <!-- <n-button size="small" @click="refreshData">
             <template #icon>
               <n-icon><ArrowSync16Regular /></n-icon>
             </template>
             刷新
-          </n-button>
+          </n-button> -->
         </div>
       </n-space>
     </div>
 
     <div class="set-content">
       <n-spin :show="loading">
-        <n-empty v-if="!members.length && !loading" description="Set为空" />
+        <n-empty v-if="!members.length && !loading" :description="$t('redis.set.emptySet')" />
         <n-data-table
           v-else
           :columns="columns"
@@ -41,7 +41,7 @@
     </div>
 
     <!-- 添加成员对话框 -->
-    <n-modal v-model:show="showAddDialog" preset="dialog" title="添加Set成员">
+    <n-modal v-model:show="showAddDialog" preset="dialog" :title="$t('redis.set.addMember')">
       <template #default>
         <n-form
           ref="addFormRef"
@@ -50,28 +50,28 @@
           label-placement="left"
           label-width="80px"
         >
-          <n-form-item label="成员值" path="value">
+          <n-form-item :label="$t('redis.set.memberValue')" path="value">
             <n-input
               v-model:value="addForm.value"
               type="textarea"
               :rows="3"
-              placeholder="请输入成员值"
+              :placeholder="$t('redis.set.enterMemberValue')"
             />
           </n-form-item>
         </n-form>
       </template>
       <template #action>
         <n-space>
-          <n-button @click="showAddDialog = false">取消</n-button>
+          <n-button @click="showAddDialog = false">{{ $t('common.cancel') }}</n-button>
           <n-button type="primary" @click="handleConfirmAdd" :loading="adding">
-            确定
+            {{ $t('common.confirm') }}
           </n-button>
         </n-space>
       </template>
     </n-modal>
 
     <!-- 编辑成员对话框 -->
-    <n-modal v-model:show="showEditDialog" preset="dialog" title="编辑成员">
+    <n-modal v-model:show="showEditDialog" preset="dialog" :title="$t('redis.set.editMember')">
       <template #default>
         <n-form
           ref="editFormRef"
@@ -80,24 +80,24 @@
           label-placement="left"
           label-width="80px"
         >
-          <n-form-item label="原值">
+          <n-form-item :label="$t('redis.set.originalValue')">
             <n-input :value="editForm.oldValue" readonly />
           </n-form-item>
-          <n-form-item label="新值" path="newValue">
+          <n-form-item :label="$t('redis.set.newValue')" path="newValue">
             <n-input
               v-model:value="editForm.newValue"
               type="textarea"
               :rows="3"
-              placeholder="请输入新的成员值"
+              :placeholder="$t('redis.set.enterNewMemberValue')"
             />
           </n-form-item>
         </n-form>
       </template>
       <template #action>
         <n-space>
-          <n-button @click="showEditDialog = false">取消</n-button>
+          <n-button @click="showEditDialog = false">{{ $t('common.cancel') }}</n-button>
           <n-button type="primary" @click="handleConfirmEdit" :loading="editing">
-            确定
+            {{ $t('common.confirm') }}
           </n-button>
         </n-space>
       </template>
@@ -108,9 +108,9 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, watch, h } from 'vue'
 import { useMessage, useDialog, type FormInst, type DataTableColumns } from 'naive-ui'
+import { useI18n } from 'vue-i18n'
 import {
   Add16Regular,
-  ArrowSync16Regular,
   Edit16Regular,
   Delete16Regular
 } from '@vicons/fluent'
@@ -128,6 +128,7 @@ interface SetMember {
 
 const props = defineProps<Props>()
 
+const { t } = useI18n()
 const message = useMessage()
 const dialog = useDialog()
 
@@ -155,33 +156,33 @@ const editForm = reactive({
 })
 
 // 表单验证规则
-const addFormRules = {
+const addFormRules = computed(() => ({
   value: {
     required: true,
-    message: '请输入成员值',
+    message: t('redis.set.memberValueRequired'),
     trigger: 'blur'
   }
-}
+}))
 
-const editFormRules = {
+const editFormRules = computed(() => ({
   newValue: {
     required: true,
-    message: '请输入新的成员值',
+    message: t('redis.set.newMemberValueRequired'),
     trigger: 'blur'
   }
-}
+}))
 
 // 表格列定义
 const columns = computed<DataTableColumns<SetMember>>(() => [
   {
-    title: '成员值',
+    title: t('redis.set.memberValue'),
     key: 'value',
     ellipsis: {
       tooltip: true
     }
   },
   {
-    title: '操作',
+    title: t('common.actions'),
     key: 'actions',
     width: 120,
     render: (row: SetMember) => {
@@ -223,7 +224,7 @@ const loadData = async () => {
         members.value = validMembers.map(value => ({ value: value.toString() }))
         totalCount.value = members.value.length
       } catch (parseError) {
-        console.error('解析Set数据失败:', parseError)
+        console.error('Failed to parse Set data:', parseError)
         // 如果解析失败，尝试将结果作为单个成员处理
         members.value = [{ value: result }]
         totalCount.value = 1
@@ -233,17 +234,13 @@ const loadData = async () => {
       totalCount.value = 0
     }
   } catch (error) {
-    message.error('加载Set数据失败')
-    console.error('加载Set数据失败:', error)
+    message.error(t('errors.loadError'))
+    console.error('Failed to load Set data:', error)
     members.value = []
     totalCount.value = 0
   } finally {
     loading.value = false
   }
-}
-
-const refreshData = () => {
-  loadData()
 }
 
 const handleAddMember = () => {
@@ -259,15 +256,15 @@ const handleConfirmAdd = async () => {
     adding.value = true
     
     await redisApi.sadd(props.connectionId, props.database, props.keyName, addForm.value)
-    message.success('添加成员成功')
+    message.success(t('redis.set.addMemberSuccess'))
     showAddDialog.value = false
     await loadData()
   } catch (error) {
     if (error && typeof error === 'object' && 'message' in error) {
       return
     }
-    message.error('添加成员失败')
-    console.error('添加成员失败:', error)
+    message.error(t('redis.set.addMemberFailed'))
+    console.error('Failed to add member:', error)
   } finally {
     adding.value = false
   }
@@ -290,15 +287,15 @@ const handleConfirmEdit = async () => {
     await redisApi.srem(props.connectionId, props.database, props.keyName, editForm.oldValue)
     await redisApi.sadd(props.connectionId, props.database, props.keyName, editForm.newValue)
     
-    message.success('更新成员成功')
+    message.success(t('redis.set.updateMemberSuccess'))
     showEditDialog.value = false
     await loadData()
   } catch (error) {
     if (error && typeof error === 'object' && 'message' in error) {
       return
     }
-    message.error('更新成员失败')
-    console.error('更新成员失败:', error)
+    message.error(t('redis.set.updateMemberFailed'))
+    console.error('Failed to update member:', error)
   } finally {
     editing.value = false
   }
@@ -306,18 +303,18 @@ const handleConfirmEdit = async () => {
 
 const handleDeleteMember = (value: string) => {
   dialog.warning({
-    title: '确认删除',
-    content: `确定要删除成员 "${value}" 吗？`,
-    positiveText: '删除',
-    negativeText: '取消',
+    title: t('common.confirmDelete'),
+    content: t('redis.set.confirmDeleteMember', { value }),
+    positiveText: t('common.delete'),
+    negativeText: t('common.cancel'),
     onPositiveClick: async () => {
       try {
         await redisApi.srem(props.connectionId, props.database, props.keyName, value)
-        message.success('删除成员成功')
+        message.success(t('redis.set.deleteMemberSuccess'))
         await loadData()
       } catch (error) {
-        message.error('删除成员失败')
-        console.error('删除成员失败:', error)
+        message.error(t('redis.set.deleteMemberFailed'))
+        console.error('Failed to delete member:', error)
       }
     }
   })
