@@ -27,6 +27,7 @@ pub fn run() {
             interfaces::connection_command::command_delete_connection,
             interfaces::connection_command::command_get_connections,
             interfaces::connection_command::command_update_connection,
+            interfaces::connection_command::command_test_connection,
             interfaces::redis_cmd_command::command_keys,
             interfaces::redis_cmd_command::command_set_value,
             interfaces::redis_cmd_command::command_get_value,

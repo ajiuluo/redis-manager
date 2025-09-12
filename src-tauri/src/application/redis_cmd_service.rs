@@ -186,6 +186,17 @@ mod tests {
     use crate::infrastructure::db::sqlite_repository::SqliteRepository;
 
     #[test]
+    fn test_connect() {
+        let connection_repo = Arc::new(SqliteRepository::new());
+        let service = RedisCmdService::new(connection_repo);
+
+        let result = service.ping(2);
+
+        println!("{:?}", result.unwrap());
+        // assert!(result.is_ok());
+    }
+
+    #[test]
     fn test_info() {
         let connection_repo = Arc::new(SqliteRepository::new());
         let service = RedisCmdService::new(connection_repo);

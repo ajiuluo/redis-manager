@@ -39,3 +39,12 @@ pub fn command_get_connections(
     let connections = svc.get_all_connections().map_err(|e| e.to_string())?;
     Ok(connections)
 }
+
+#[tauri::command]
+pub fn command_test_connection(
+    svc: tauri::State<'_, Arc<ConnectionService>>,
+    conn: Connection,
+) -> Result<String, String> {
+    svc.test_connection(conn).map_err(|e| e.to_string())?;
+    Ok("success".to_string())
+}
